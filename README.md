@@ -1,126 +1,101 @@
-# Customer Retention at Olist — Designing a Discount Coupon Based on Purchase Behavior
+# Olist E-commerce: Customer Repurchase & Coupon Optimization Dashboard
 
 **Author:** Alberto Marqués  
 **Tools:** Python · SQL · Tableau  
-**Dataset:** [Olist Brazilian E-Commerce Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (Kaggle)
+**Dataset:** [Olist Brazilian E-Commerce Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (Kaggle)  
+**Interactive Tableau Dashboard:** [View Dashboard](https://public.tableau.com/views/Libro1_17821480821720/4_TopCategoriesBoxplot?:language=es-ES&publish=yes&:sid=&:redirect=auth&:display_count=n&:origin=viz_share_link)
 
 ---
 
 ## Overview
 
-This project analyses customer purchase behaviour on the Olist e-commerce platform to design a data-driven discount coupon strategy aimed at improving customer retention. The analysis covers commercial performance, customer segmentation, category-level revenue, and coupon viability under a worst-case financial scenario.
-
-The central question driving the project:
-
-> **Is it possible to design a segmented discount coupon that improves retention while remaining financially viable for Olist?**
+An end-to-end data analytics project using the Olist E-commerce dataset. This project designs a data-driven CRM coupon strategy by analyzing transaction health, diagnosing customer retention drop-offs, and calculating personalized, margin-safe discount thresholds using statistical dispersion models in Tableau.
 
 ---
 
-## Business Context
-
-Retaining an existing customer is 5–25× cheaper than acquiring a new one. Despite this, **97% of Olist customers make only one purchase and never return**, representing a significant untapped revenue opportunity. The project proposes a targeted coupon as a low-cost retention mechanism bridging the gap between one-time buyers and loyal customers.
-
----
-
-## Project Structure
-
-```
-├── data/                  # Raw and processed datasets
-├── sql/                   # SQL queries for data extraction and transformation
-├── tableau/               # Tableau workbook (.twbx)
-└── README.md
-```
+## 🎯 Project Objective
+Optimize Olist's marketing margins by designing a predictive and automated coupon strategy. Instead of applying blanket discounts that erode profitability, this project utilizes customer behavioral timelines and product category price-dispersion to issue hyper-targeted, profitable vouchers.
 
 ---
 
-## Dashboard Summary
+## ⚙️ Data Engineering & ETL Pipeline (SQL & Python)
 
-### Commercial Performance
-- **Revenue per month** — bar chart showing growth from Oct 2016 to Aug 2018, peaking at ~R$1.15M in Nov 2017.
-- **GMV (Gross Merchandise Volume)** — total platform GMV of R$15,374,497 over the analysis period (Jan 2017 – Aug 2018). Olist's net revenue is estimated at **10% of GMV = R$1,537,450**.
+Before designing the visualizations in Tableau, the raw Olist relational database underwent a structured ETL process using SQL and Python to clean, aggregate, and compute complex retention metrics.
 
-### Customer Segmentation
-- **Total customers:** 93,097
-- **One-time customers:** 97% — never returned after first purchase
-- **Repeat customers:** 3% — purchased more than once
-- Of repeat buyers, **92% stopped after the 2nd purchase**, with a median of 76 days and a mean of 115 days between the 1st and 2nd order.
+### 🐍 Python Data Cleaning & Database Migration Pipeline
+Python (Pandas & SQLAlchemy) was leveraged to design a robust, custom ETL pipeline to clean the raw datasets, execute feature engineering, and automate the database migration:
 
-### Sales Volume by Category
-Top 5 best-selling categories (40% of total volume):
+* **Advanced Data Cleaning:** Diagnosed structural discrepancies across datasets; resolved spatial data inflation by dropping duplicate rows within `geolocation` based on a unique subset of zip code prefixes (`geolocation_zip_code_prefix`).
 
-| Category | Orders | Share |
-|---|---|---|
-| Health & Beauty | 8,610 | 10% |
-| Home Decor | 9,267 | 10% |
-| Sports & Leisure | 7,512 | 8% |
-| Computers Accessories | 6,517 | 7% |
-| Furniture & Decor | 6,258 | 7% |
+* **Category Mapping & Imputation:** Discovered missing string translations between the operational product log and the translation reference table. Created an automated text patch to append custom localized definitions (`pc_gamer` and `kitchen_portables_and_food_preparators`) directly into a key-value dictionary, re-mapping Portuguese entries into English across the entire `products` dataset.
 
-- **Median ticket across the top 5 categories: R$87**
-- Significant price dispersion across all categories (box plot analysis)
+* **Automated MySQL Schema Migration:** Programmed a secure database engine using SQLAlchemy to instantiate the `Brazilian_Ecommerce` schema from scratch. Spec-defined strict relational data types manually for every single entity attribute (enforcing `VARCHAR`, `INT`, `FLOAT`, and `DATETIME` limits) before executing a batch pipeline via `.to_sql()` to populate the production server database.
 
-### Coupon Design — Worst-Case Scenario
+### 📝 Advanced SQL Behavioral Modeling & Window Functions
+SQL was utilized as the primary statistical engine to validate metrics, calculate exact baselines, and model the core relational structure from the `Brazilian_Ecommerce` schema:
+* **Manual Median Computations:** Engineered complex mathematical pipelines to extract exact financial and operational medians directly from the database. Implemented Window Functions (`ROW_NUMBER() OVER (PARTITION BY)`) combined with `FLOOR` and `CEIL` position checks to compute both the **Median Ticket Size per Category** and the **74-Day Median Time to Repurchase**, circumventing SQL's lack of a native median function.
 
-| Parameter | Value |
-|---|---|
-| Olist net revenue | R$1,537,450 |
-| Target audience | 93,096 customers with exactly 1 purchase |
-| Minimum basket value | R$90 (slightly above median R$87) |
-| Applicable discount | 15% |
-| Time limit for use | 2 months (aligned to 76-day median between purchases) |
-| Applicable categories | Top 5 best-selling categories only |
-| Total programme cost (worst case) | R$1,256,749 |
-| **Olist net balance after programme** | **R$280,701** |
+* **Granular Cohort Isolation:** Developed self-joining Common Table Expressions (CTEs) to map unique historical timelines per customer (`customer_unique_id`). Executed chronological ranking to track distinct purchase orders, measuring precise deltas via `DATEDIFF` to classify user acceleration.
 
-The worst-case scenario assumes **100% coupon redemption** across the full eligible segment — an unlikely ceiling that nonetheless leaves Olist solvent with a R$280K buffer.
-
-### Retention vs. Acquisition
-A contextual analysis comparing the cost of retaining existing customers (CRC: R$6–34 per user) against acquiring new ones (CAC: R$700–4,200), demonstrating why loyalty is the primary profitability lever in e-commerce.
+* **Customer Retention Table Engineering:** Architected the final analytical model to power Tableau's retention dashboards. By combining CTE filters with a strategic `LEFT JOIN` targeting row orders (`ranked_rows = 1` vs `ranked_rows = 2`), the query isolates a user's exact first-to-second purchase interval in days while maintaining `NULL` structures for single-buyers—effectively designing the operational data model from scratch.
 
 ---
 
-## Key Findings
+## 🗺️ Dashboard Architecture & Storytelling Flow
+The project is structured across four interactive dashboards designed for a "Top-Down" executive presentation:
 
-1. **97% of customers never return** — the retention problem is structural, not marginal.
-2. **92% of repeat buyers stop at 2 purchases** — the second purchase is the critical conversion moment.
-3. **The median time to second purchase is 76 days** — this defines the optimal coupon delivery window.
-4. **A 15% discount on baskets ≥R$90 is financially viable** even under worst-case assumptions.
+1. **Monthly GMV (Executive Overview):** Monitors macroeconomic business health, tracking GMV, Order Volumes, and Active Customers. It isolates Olist's **Net Profit** based on its standard **10% marketplace commission (take-rate)**.
 
----
+2. **Purchase Behavior & Regional Mapping (Retention Diagnostics):** Highlights the core retention challenge by contrasting **Churn Rate vs. Repeat Purchase Rate**. Includes an interactive map of Brazil to filter and isolate geographic clusters of loyal vs. one-time buyers.
 
-## Next Steps
+3. **Repurchase Distribution (Behavioral Deep Dive):** Explores the time-lag between first and second orders. Establishes a **Median of 74 days** and a **Mean of 115 days**, defining the exact operational window to trigger automated retention campaigns.
 
-1. **Design an A/B test** on existing customers with one purchase (no older than 3 months) to verify whether the coupon statistically influences a second purchase before full rollout.
-   - If statistically significant → apply to the full 93,000-customer segment.
-   - If not significant → adjust discount value, target segment, or delivery timing.
+4. **Top Categories & Boxplot Strategy (Actionable ROI):** The core algorithmic engine. It runs pricing data through boxplots to assess category dispersion. 
 
-2. **Onboarding A/B test** to determine the optimal moment to deliver the coupon:
-   - At the time of purchase
-   - One or two weeks after purchase
-   - One month after purchase
+   * **High Dispersion:** Automatically sets a conservative **Median x 1.20** threshold with a **7% discount voucher**.
 
-3. **Design more targeted coupons** based on the customer's relationship with Olist (RFM segmentation, category affinity, ticket size).
+   * **Low Dispersion:** Automatically sets an aggressive **Q3 (75th Percentile) x 1.10** upsell trigger with a **5% discount voucher**.
 
 ---
 
-## Tools & Methods
+## 🧠 Business Logic & Financial Justification
 
-- **SQL** — data extraction, aggregation, and customer segmentation queries
-- **Python** — Data Wrangling
-- **Tableau** — interactive dashboards for commercial performance, customer behaviour, category analysis, and coupon design
-- **Dataset** — Olist Brazilian E-Commerce public dataset (Kaggle), covering orders from Oct 2016 to Aug 2018
+### 1. The CRM Automation Window (When to send)
+
+* **The Trigger Window:** Based on our behavioral analysis, the **Median days to repurchase is 74 days**. The automated coupon is dispatched exactly on **Day 75**—targeting customers the moment they transition from *Accelerated* to *At-Risk* status.
+
+* **Psychological Urgency:** To maximize conversion and create immediate purchase intent (FOMO), the voucher features a strict **15-day expiration window** (valid from **Day 75 to Day 90**).
+
+* **The Strategic Buffer:** If the customer fails to convert during the initial 15-day window, the system triggers a final "Last-Chance" flash campaign just before **Day 115 (The Mean)**. Instead of reminding them of a lapsed voucher, the CRM issues a new **48-hour reactivation code**. This acts as Olist's final profitable defense line to rescue the user before they drift into the cold retention tail (up to **609 days**).
+
+### 2. Safeguarding Profit Margins (Where the money comes from)
+
+* **The Dynamic Source:** The real monetary discount is calibrated based on category risk. We offer a **7% discount** in high-dispersion categories (leveraging the safer, conservative Median threshold) and a **5% discount** in low-dispersion categories (where higher average basket sizes require tighter margin protection). This effectively reinvests a strategic portion of Olist's 10% marketplace commission directly back into customer retention.
+
+* **The Basket Upsell:** The strategy effectively forces a **10% to 20% growth in Average Order Value (AOV)** by mandating the calculated *Minimum Purchase Threshold* to unlock the fixed discount value. Retaining an at-risk customer on Day 73 by sacrificing 5% to 7% of the take-rate is **5x more cost-effective** than paying high Customer Acquisition Costs (CAC) to replace them via paid digital marketing.
 
 ---
 
-## How to Run
+## 🚀 Future Roadmap: Phase 2 (Next Steps)
 
-1. Clone the repository
-2. Run the Python notebooks
-3. Load the Olist dataset into your SQL environment (schema in `/sql/`)
-4. Open the Tableau workbook (`/tableau/`) for interactive exploration
+### 📌 Category-Specific Time Triggers
+While the Phase 1 model implements a 74-day Global Median as a baseline for brand re-engagement, product lifecycles vary. Immediate accessory needs (e.g., phone cases) require short-term triggers, whereas durable goods require longer windows. Phase 2 will scale into category-specific time-triggers to prevent coupon fatigue and optimize touchpoint precision.
+
+### 📌 Automated Cross-Selling Engine
+Developing predictive models to trigger a coupon for a "Target Category" based on a purchase within the Top 10 categories. For example, triggering a tailored discount for textiles exactly 7 days before the historic category purchase median, preventing margin sacrifice if organic buying behavior occurs early.
+
+### 📌 Data Sparsity & Cold Start Mitigation
+In cases where niche cross-category intersections lack statistical significance, the data model will execute a structured Fallback Cascade:
+
+1. **Macro-Category Clustering:** Grouping specific items into broader parent clusters (e.g., Furniture).
+
+2. **Target Base Median:** Adopting the overall median behavior of the target category.
+
+3. **Industry Benchmarking:** Applying global e-commerce parameters as seed variables until regional Olist data matures.
 
 ---
 
-## License
-
-This project uses the [Olist Brazilian E-Commerce Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), made available under the [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) licence.
+## 🛠️ Tech Stack & Data Model
+* **BI Tool:** Tableau Public
+* **Data Source:** Olist E-commerce Relational Schema (CSV)
+* **Data Model Components:** `orders.csv`, `customers.csv`, `items.csv`, `products.csv`, `payments.csv`, and a custom analytical table `customer_retention_first_purchase.csv` mapping client repurchase intervals.

@@ -1,3 +1,8 @@
 **/config.py
 .DS_Store
 __pycache__/
+**/Dashboard/
+**/Datasets/
+**/EER.mwb
+**/EER.mwb.bak
+

@@ -39,3 +39,10 @@ def first_glace(names,dataframes):
         print(f'\n{name}')
         display(df.head())
         print('='*50)
+
+def save_file(dfs,filenames):
+    filenames_csv = []
+    for file in filenames:
+        filenames_csv.append((file + '.csv'))
+    for df, filename in zip(dfs,filenames_csv):
+        df.to_csv(filename, index=False)
